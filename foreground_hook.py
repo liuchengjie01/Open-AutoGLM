@@ -24,6 +24,14 @@ COMMON_APPS = {
     "System UI": None,
     "messages": "com.google.android.apps.messaging",
 
+    "Markor" : "net.gsantner.markor",
+    "Expense" : "com.arduia.expense",
+    "Broccoli" : "com.flauschcode.broccoli",
+    "SimpleCalendarPro" : "com.simplemobiletools.calendar.pro",
+    "SmsMessenger" : "com.simplemobiletools.smsmessenger",
+    "Youtube" : "com.google.android.youtube",
+    "Confirmtkt" : "com.confirmtkt.lite",
+    "Dragon Read Book" : "com.dynamic.islandapp.alwaysdisplay"
 }
 
 class ForegroundAppHook:
@@ -62,7 +70,7 @@ class ForegroundAppHook:
 
     def _adb(self, *args: str) -> str:
         out = subprocess.run([self.adb_path, *args],
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         return out.stdout or ""
 
     def _get_top_pkg(self) -> Optional[str]:
@@ -78,6 +86,18 @@ class ForegroundAppHook:
             (["shell", "dumpsys", "window"],
              [re.compile(r"mFocusedApp=AppWindowToken\{.+\s([a-zA-Z0-9_.]+)/[a-zA-Z0-9_.$]+")]),
         ]
+        # candidates: list[tuple[list[str], list[re.Pattern]]] = [
+        #     # 1. 最快最稳：直接看当前窗口焦点
+        #     (["shell", "dumpsys", "window", "windows"],
+        #      [re.compile(r"mCurrentFocus=Window\{.*?\s([a-zA-Z0-9_.]+)/[a-zA-Z0-9_.$]+"),
+        #       re.compile(r"Current\s+focus=Window\{.*?\s([a-zA-Z0-9_.]+)/[a-zA-Z0-9_.$]+")]),
+        #     # 2. 备选：看顶层 Activity（输出比 activities 短很多）
+        #     (["shell", "dumpsys", "activity", "top"],
+        #      [re.compile(r"ACTIVITY\s([a-zA-Z0-9_.]+)/[a-zA-Z0-9_.$]+")]),
+        #     # 3. 兜底：看 Window 的 mFocusedApp
+        #     (["shell", "dumpsys", "window"],
+        #      [re.compile(r"mFocusedApp=AppWindowToken\{.*?\s([a-zA-Z0-9_.]+)/[a-zA-Z0-9_.$]+")]),
+        # ]
         for cmd, patterns in candidates:
             out = self._adb(*cmd)
             if not out:

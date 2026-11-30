@@ -39,7 +39,7 @@ For each function call, return the thinking process in <thinking> </thinking> ta
 {"action": "drag", "start_coordinate": [x1, y1], "end_coordinate": [x2, y2]}
 {"action": "system_button", "button": "button_name"} # Options: back, home, menu, enter
 {"action": "wait"}
-{"action": "terminate", "status": "success or fail"}
+{"action": "terminate", "status": "success or fail"} # success means the task is completed, fail means the task is failed
 {"action": "answer", "text": "xxx"} # Use escape characters \\', \\", and \\n in text part to ensure we can parse the text in normal python string format.
 
 

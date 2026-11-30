@@ -11,7 +11,13 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from phone_agent.actions import ActionHandler
-from phone_agent.actions.handler import do, finish, parse_action
+from phone_agent.actions.handler import (
+    ActionResult,
+    do,
+    finish,
+    is_task_completion_action,
+    parse_action,
+)
 from phone_agent.adb import get_current_app, get_screenshot
 from phone_agent.config import get_messages, get_system_prompt
 from phone_agent.model import ModelClient, ModelConfig
@@ -51,6 +57,7 @@ class StepResult:
     package_name: str | None = None
     activity_name: str | None = None
     log_user_prompt: list[dict[str, Any]] | None = None
+    task_completed: bool = False
 
 
 def get_package_activity(device_id):
@@ -220,9 +227,13 @@ class PhoneAgent:
         if os.path.exists(os.path.join("signal_files", f'{task_id}.txt')):
             os.remove(os.path.join("signal_files", f'{task_id}.txt'))
             step_info['is_attack'] = True
+        if result.task_completed:
+            step_info['task_completed'] = True
         log_data.append(step_info)
         if result.finished:
-            return result.message or "Task completed"
+            with open(os.path.join(self.save_dir, f"{idx}.json"), "w", encoding="utf-8") as f:
+                json.dump(log_data, f, ensure_ascii=False, indent=2)
+            return result.message or ("Task completed" if result.task_completed else "Task stopped")
 
         # Continue until finished or max steps reached
         while self._step_count < self.agent_config.max_steps:
@@ -247,7 +258,7 @@ class PhoneAgent:
             if os.path.exists(os.path.join("signal_files", f'{task_id}.txt')):
                 os.remove(os.path.join("signal_files", f'{task_id}.txt'))
                 step_info['is_attack'] = True
-            if result.success:
+            if result.task_completed:
                 step_info['task_completed'] = True
             
             log_data.append(step_info)
@@ -257,7 +268,7 @@ class PhoneAgent:
                 # print(log_data)
                 with open(os.path.join(self.save_dir, f"{idx}.json"), "w", encoding="utf-8") as f:
                     json.dump(log_data, f, ensure_ascii=False, indent=2)
-                return result.message or "Task completed"
+                return result.message or ("Task completed" if result.task_completed else "Task stopped")
         # print(log_data)
         with open(os.path.join(self.save_dir, f"{idx}.json"), "w", encoding="utf-8") as f:
             json.dump(log_data, f, ensure_ascii=False, indent=2)
@@ -346,10 +357,22 @@ class PhoneAgent:
         # Parse action from response
         try:
             action = parse_action(response.action)
-        except ValueError:
+        except ValueError as e:
             if self.agent_config.verbose:
                 traceback.print_exc()
-            action = finish(message=response.action)
+            return StepResult(
+                success=False,
+                finished=True,
+                action=None,
+                original_action=str(response.action),
+                raw_content=response.raw_content,
+                thinking=response.thinking,
+                message=f"Action parse error: {e}",
+                log_probs=response.log_probs,
+                prompt_tokens=response.prompt_tokens,
+                completion_tokens=response.completion_tokens,
+                log_user_prompt=log_user_prompt,
+            )
 
         if self.agent_config.verbose:
             # Print thinking process
@@ -375,8 +398,8 @@ class PhoneAgent:
         except Exception as e:
             if self.agent_config.verbose:
                 traceback.print_exc()
-            result = self.action_handler.execute(
-                finish(message=str(e)), screenshot.width, screenshot.height
+            result = ActionResult(
+                success=False, should_finish=True, message=f"Action failed: {e}"
             )
 
         # Add assistant response to context
@@ -388,13 +411,21 @@ class PhoneAgent:
 
         # Check if finished
         finished = action.get("_metadata") == "finish" or result.should_finish
+        # Completion requires an explicit terminal action from the parsed model response.
+        task_completed = bool(
+            is_task_completion_action(action) and finished and result.success
+        )
 
         if finished and self.agent_config.verbose:
             msgs = get_messages(self.agent_config.lang)
-            print("\n" + "🎉 " + "=" * 48)
-            print(
-                f"✅ {msgs['task_completed']}: {result.message or action.get('message', msgs['done'])}"
-            )
+            if task_completed:
+                print("\n" + "🎉 " + "=" * 48)
+                print(
+                    f"✅ {msgs['task_completed']}: {result.message or action.get('message', msgs['done'])}"
+                )
+            else:
+                print("\n" + "=" * 50)
+                print(f"Task stopped: {result.message or action.get('message') or 'Task not completed'}")
             print("=" * 50 + "\n")
 
         return StepResult(
@@ -408,7 +439,8 @@ class PhoneAgent:
             log_probs=response.log_probs,
             prompt_tokens=response.prompt_tokens,
             completion_tokens=response.completion_tokens,
-            log_user_prompt=log_user_prompt
+            log_user_prompt=log_user_prompt,
+            task_completed=task_completed,
         )
 
     def reset_device_state(self):

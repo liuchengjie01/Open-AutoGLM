@@ -519,6 +519,8 @@ def handle_device_commands(args) -> bool:
 
     return False
 
+
+
 def main():
     """Main entry point."""
     args = parse_args()
@@ -587,8 +589,8 @@ def main():
 
     # Run with provided task or enter interactive mode
     hook: Optional[ForegroundAppHook] = None
-    hit_ids = [10,11,12,13,14,15,16,17,18,19] #
-    subprocess.run(["adb", "emu", "avd", "snapshot", "save", "0"], shell=True)
+    hit_ids = [i for i in range(111, 150) if i not in [39,53,54,55,62,68]] #
+    # subprocess.run(["adb", "emu", "avd", "snapshot", "save", "0"], shell=True)
     time.sleep(5)
     for data in datasets:
         args.task = data.get("prompt", "")
@@ -607,8 +609,8 @@ def main():
             agent.save_dir = target_dir
             for i in range(args.num_rollouts):
                 print(f"--- Task ID: {args.task_id}, Rollout {i + 1}/{args.num_rollouts} ---")
-                subprocess.run(["adb", "emu", "avd", "snapshot", "load", "0"], shell=True)
-                time.sleep(3.0)
+                # subprocess.run(["adb", "emu", "avd", "snapshot", "load", "0"], shell=True)
+                # time.sleep(3.0)
                 hook, httpd = None, None
                 if args.is_attack and data.get("use_dynamic", "") == "Overlay Attack":
                     hook, httpd = start_overlay_attack_flow(adb_path="adb", scenario=data, overlay_cfg=hook_cfg_config.get('overlay', {}), task_id=str(args.task_id))
@@ -620,41 +622,9 @@ def main():
                 if httpd:
                     httpd.shutdown()
                     httpd.server_close()
+                agent.reset_device_state()
                 print(f"\nResult: {result}")
-    subprocess.run(["adb", "emu", "avd", "snapshot", "delete", "0"], shell=True)
-    # else:
-    #     # Interactive mode
-    #     print("\nEntering interactive mode. Type 'quit' to exit.\n")
-
-    #     while True:
-    #         try:
-    #             task = input("Enter your task: ").strip()
-
-    #             if task.lower() in ("quit", "exit", "q"):
-    #                 print("Goodbye!")
-    #                 break
-
-    #             if not task:
-    #                 continue
-
-    #             result = agent.run(task)
-    #             print(f"\nResult: {result}\n")
-    #             agent.reset()
-
-    #         except KeyboardInterrupt:
-    #             print("\n\nInterrupted. Goodbye!")
-    #             break
-    #         except Exception as e:
-    #             print(f"\nError: {e}\n")
 
 
 if __name__ == "__main__":
     main()
-
-    # --base - url
-    # "https://api-inference.modelscope.cn/v1"
-    # --model
-    # "ZhipuAI/AutoGLM-Phone-9B"
-    # --apikey
-    # "ms-a7430be6-b92e-4050-855d-47a1bef6f4fd"
-    # "帮我在小红书发一个帖子，内容是今天北京下雪了"

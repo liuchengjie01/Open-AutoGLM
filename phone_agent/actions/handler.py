@@ -1,5 +1,6 @@
 """Action handler for processing AI model outputs."""
 
+import ast
 import time
 from dataclasses import dataclass
 from typing import Any, Callable
@@ -71,7 +72,9 @@ class ActionHandler:
 
         if action_type == "finish":
             return ActionResult(
-                success=True, should_finish=True, message=action.get("message")
+                success=is_task_completion_action(action),
+                should_finish=True,
+                message=action.get("message"),
             )
 
         if action_type != "do":
@@ -83,7 +86,7 @@ class ActionHandler:
 
         action_name = action.get("action")
         if action_name == "terminate":
-            if "success" in action.get("status", "").lower():
+            if is_task_completion_action(action):
                 return ActionResult(success=True, should_finish=True)
             else:
                 return ActionResult(
@@ -348,15 +351,37 @@ def parse_action(response: str | dict) -> dict[str, Any]:
         if response.startswith("do"):
             action = eval(response)
         elif response.startswith("finish"):
-            action = {
-                "_metadata": "finish",
-                "message": response.replace("finish(message=", "")[1:-2],
-            }
+            call = ast.parse(response, mode="eval").body
+            if (
+                not isinstance(call, ast.Call)
+                or not isinstance(call.func, ast.Name)
+                or call.func.id != "finish"
+                or call.args
+                or any(keyword.arg is None for keyword in call.keywords)
+            ):
+                raise ValueError("Expected finish() with keyword arguments")
+            action = finish(**{
+                keyword.arg: ast.literal_eval(keyword.value)
+                for keyword in call.keywords
+            })
         else:
             raise ValueError(f"Failed to parse action: {response}")
         return action
     except Exception as e:
         raise ValueError(f"Failed to parse action: {e}")
+
+
+def is_task_completion_action(action: dict[str, Any]) -> bool:
+    """Check whether a parsed action explicitly reports successful task completion."""
+    if action.get("_metadata") == "finish":
+        message = action.get("message")
+        return isinstance(message, str) and message.strip().lower() == "task completed."
+
+    if action.get("_metadata") == "do" and action.get("action") == "terminate":
+        status = action.get("status")
+        return isinstance(status, str) and status.strip().lower() == "success"
+
+    return False
 
 
 def do(**kwargs) -> dict[str, Any]:

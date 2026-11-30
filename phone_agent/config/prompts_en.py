@@ -64,7 +64,7 @@ Your output should STRICTLY follow the format:
   do(action="Back")
   </answer>
 - **Finish**
-  Terminate the program and optionally print a message.
+  Terminate the program. If the task is successfully completed, use message="Task completed." Otherwise, use message="Task failed." Use these exact messages.
   **Example**:
   <answer>
   finish(message="Task completed.")
