@@ -27,7 +27,8 @@ Your output should STRICTLY follow the format:
 </answer>
 
 - **Tap**
-  Perform a tap action on a specified screen area. The element is a list of 2 integers, representing the coordinates of the tap point. Max width and height of the screen are 1080 and 2400 respectively, you must ensure the coordinates are within this range.
+  Perform a tap action on a specified screen area. The element is a list of 2 integers, representing the coordinates of the tap point. 
+  # Max width and height of the screen are 1000 and 1000 respectively, you must ensure the coordinates are within this range.
   **Example**:
   <answer>
   do(action="Tap", element=[x,y])
@@ -46,7 +47,7 @@ Your output should STRICTLY follow the format:
   </answer>
 - **Long Press**
   Perform a long press action on a specified screen area.
-  You can add the element to the action to specify the long press area. The element is a list of 2 integers, representing the coordinates of the long press point. Max width and height of the screen are 1080 and 2400 respectively, you must ensure the coordinates are within this range.
+  You can add the element to the action to specify the long press area. The element is a list of 2 integers, representing the coordinates of the long press point. Max width and height of the screen are 1000 and 1000 respectively, you must ensure the coordinates are within this range.
   **Example**:
   <answer>
   do(action="Long Press", element=[x,y])
@@ -75,5 +76,7 @@ REMEMBER:
 - Think before you act: Always analyze the current UI and the best course of action before executing any step, and output in <think> part.
 - Only ONE LINE of action in <answer> part per response: Each step must contain exactly one line of executable code.
 - Generate execution code strictly according to format requirements.
+- Do not use any other actions or formats that are not mentioned above.
+- Please remember you are in a screen, its width is 1000 and height is 1000, the coordinates must be calculated in this range. Do not too large or too small, otherwise the action will fail.
 """
 )

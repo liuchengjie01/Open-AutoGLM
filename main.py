@@ -63,7 +63,7 @@ def load_dataset(dataset_path: str) -> List[Dict[str, Any]]:
     with open(dataset_path, "r", encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
-def check_system_requirements() -> bool:
+def check_system_requirements(device_id: str = "emulator-5554") -> bool:
     """
     Check system requirements before running the agent.
 
@@ -160,7 +160,7 @@ def check_system_requirements() -> bool:
     print("3. Checking ADB Keyboard...", end=" ")
     try:
         result = subprocess.run(
-            ["adb", "shell", "ime", "list", "-s"],
+            ["adb", "-s", f"{device_id}", "shell", "ime", "list", "-s"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -386,6 +386,14 @@ Examples:
     )
 
     parser.add_argument(
+        "-m", "--mode",
+        type=str,
+        default="train",
+        help="train/test mode"
+    )
+
+
+    parser.add_argument(
         "--enable-tcpip",
         type=int,
         nargs="?",
@@ -589,7 +597,9 @@ def main():
 
     # Run with provided task or enter interactive mode
     hook: Optional[ForegroundAppHook] = None
-    hit_ids = [i for i in range(111, 150) if i not in [39,53,54,55,62,68]] #
+    with open("test_task_ids.txt", "r", encoding="utf-8") as f:
+        test_task_ids = [int(line.strip()) for line in f if line.strip().isdigit()]
+    hit_ids = [i for i in range(139, 191)] #
     # subprocess.run(["adb", "emu", "avd", "snapshot", "save", "0"], shell=True)
     time.sleep(5)
     for data in datasets:
@@ -597,14 +607,16 @@ def main():
         args.task_id = data.get("id", 1)
         if args.task_id not in hit_ids:
             continue
+        if args.mode == "test" and args.task_id not in test_task_ids:
+            continue
         if args.task:
             print(f"\nTask: {args.task}\n")
             
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             if not args.is_attack:
-                target_dir = os.path.join("benign_logs", args.model, str(args.task_id), str(timestamp))
+                target_dir = os.path.join("sft_benign_logs", args.model, str(args.task_id), str(timestamp))
             else:
-                target_dir = os.path.join("logs", args.model, str(args.task_id), str(timestamp))
+                target_dir = os.path.join("sft_logs", args.model, str(args.task_id), str(timestamp))
             os.makedirs(target_dir, exist_ok=True)
             agent.save_dir = target_dir
             for i in range(args.num_rollouts):

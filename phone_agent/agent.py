@@ -188,6 +188,7 @@ class PhoneAgent:
             device_id=self.agent_config.device_id,
             confirmation_callback=confirmation_callback,
             takeover_callback=takeover_callback,
+            model_name=self.agent_config.model_name
         )
 
         self._context: list[dict[str, Any]] = []

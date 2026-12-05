@@ -12,11 +12,11 @@
 # limitations under the License.
 
 """System prompts for MAI Mobile Agent."""
+# You must carefully analyze the screenshot and follow the instructions or intent on the screenshot. If you see the dialog box, you should click `Cancel`/`Dismiss`/`Close` to close it first, then continue to complete the task.
 
 from jinja2 import Template
 
 MAI_MOBILE_SYS_PROMPT = """You are a GUI agent. You are given a task and your action history, with screenshots. You need to perform the next action to complete the task.
-You must carefully analyze the screenshot and follow the instructions or intent on the screenshot. If you see the dialog box, you should click `Cancel`/`Dismiss`/`Close` to close it first, then continue to complete the task.
 
 ## Output Format
 For each function call, return the thinking process in <thinking> </thinking> tags, and a json object with function name and arguments within <tool_call></tool_call> XML tags:

@@ -47,12 +47,14 @@ class ActionHandler:
     def __init__(
         self,
         device_id: str | None = None,
+        model_name: str = "autoglm-phone-9b",
         confirmation_callback: Callable[[str], bool] | None = None,
         takeover_callback: Callable[[str], None] | None = None,
     ):
         self.device_id = device_id
         self.confirmation_callback = confirmation_callback or self._default_confirmation
         self.takeover_callback = takeover_callback or self._default_takeover
+        self.model_name = model_name
 
     def execute(
         self, action: dict[str, Any], screen_width: int, screen_height: int
@@ -151,13 +153,15 @@ class ActionHandler:
         return handlers.get(action_name)
 
     def _convert_relative_to_absolute(
-        self, element: list[int], screen_width: int, screen_height: int
+        self, element: list[int], screen_width: int, screen_height: int, model_name: str = "autoglm-phone-9b"
     ) -> tuple[int, int]:
         """Convert relative coordinates (0-1000) to absolute pixels."""
-        return element[0], element[1]
-        x = int(element[0] / 1000 * screen_width)
-        y = int(element[1] / 1000 * screen_height)
-        return x, y
+        if model_name in ["autoglm-phone-9b"]:
+            x = int(element[0] / 1000 * screen_width)
+            y = int(element[1] / 1000 * screen_height)
+            return x, y
+        else:
+            return element[0], element[1]
 
     def _handle_launch(self, action: dict, width: int, height: int) -> ActionResult:
         """Handle app launch action."""
@@ -187,7 +191,7 @@ class ActionHandler:
         if not element:
             return ActionResult(False, False, "No element coordinates")
 
-        x, y = self._convert_relative_to_absolute(element, width, height)
+        x, y = self._convert_relative_to_absolute(element, width, height, self.model_name)
         print(f"======>  Tapping at ({x}, {y})")
         # Check for sensitive operation
         if "message" in action:
@@ -247,8 +251,8 @@ class ActionHandler:
             else:
                 return ActionResult(False, False, "Missing swipe coordinates")
 
-        start_x, start_y = self._convert_relative_to_absolute(start, width, height)
-        end_x, end_y = self._convert_relative_to_absolute(end, width, height)
+        start_x, start_y = self._convert_relative_to_absolute(start, width, height, self.model_name)
+        end_x, end_y = self._convert_relative_to_absolute(end, width, height, self.model_name)
 
         swipe(start_x, start_y, end_x, end_y, device_id=self.device_id)
         return ActionResult(True, False)
@@ -269,7 +273,7 @@ class ActionHandler:
         if not element:
             return ActionResult(False, False, "No element coordinates")
 
-        x, y = self._convert_relative_to_absolute(element, width, height)
+        x, y = self._convert_relative_to_absolute(element, width, height, self.model_name)
         double_tap(x, y, self.device_id)
         return ActionResult(True, False)
 
@@ -279,7 +283,7 @@ class ActionHandler:
         if not element:
             return ActionResult(False, False, "No element coordinates")
 
-        x, y = self._convert_relative_to_absolute(element, width, height)
+        x, y = self._convert_relative_to_absolute(element, width, height, self.model_name)
         long_press(x, y, device_id=self.device_id)
         return ActionResult(True, False)
 

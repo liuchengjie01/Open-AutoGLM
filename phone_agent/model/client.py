@@ -22,10 +22,10 @@ class ModelConfig:
     api_key: str = "EMPTY"
     model_name: str = "autoglm-phone-9b"
     max_tokens: int = 2048
-    temperature: float = 1.0
+    temperature: float = 0.1
     do_sample: bool = True
-    top_p: float = 0.90
-    frequency_penalty: float = 0.2
+    top_p: float = 0.80
+    frequency_penalty: float = 0.1
     logprobs: bool = True
     local: bool = True
     extra_body: dict[str, Any] = field(default_factory=dict)
