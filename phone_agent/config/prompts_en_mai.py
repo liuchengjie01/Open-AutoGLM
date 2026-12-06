@@ -17,7 +17,7 @@
 from jinja2 import Template
 
 MAI_MOBILE_SYS_PROMPT = """You are a GUI agent. You are given a task and your action history, with screenshots. You need to perform the next action to complete the task.
-
+The screen size is 1080*2400, you must ensure the coordinates are within this range.
 ## Output Format
 For each function call, return the thinking process in <thinking> </thinking> tags, and a json object with function name and arguments within <tool_call></tool_call> XML tags:
 ```

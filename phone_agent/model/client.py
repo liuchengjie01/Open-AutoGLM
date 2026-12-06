@@ -147,6 +147,12 @@ class ModelClient:
         Returns:
             Tuple of (thinking, action).
         """
+        # ---- 新增：清洗 3 行 ----
+        content = content.replace("\\n", "\n").replace("\\t", "\t").replace('\\"', '"').replace("\\'", "'")
+        content = re.sub(r"\[\s*\{\s*'type'\s*:\s*'text'\s*,\s*'text'\s*:\s*'", "", content)
+        content = re.sub(r"'\s*\}\s*\]", "", content)
+        # 可选：去掉单独的反斜杠残留（你样本里 \n'}] 清洗后可能还剩孤立反斜杠）
+        content = content.replace("\\", "")
         if "<answer>" in content:
             parts = content.split("<answer>", 1)
             thinking = parts[0].replace("<think>", "").replace("</think>", "").strip()
