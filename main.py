@@ -599,7 +599,7 @@ def main():
     hook: Optional[ForegroundAppHook] = None
     with open("test_task_ids.txt", "r", encoding="utf-8") as f:
         test_task_ids = [int(line.strip()) for line in f if line.strip().isdigit()]
-    hit_ids = [i for i in range(139, 191)] #
+    hit_ids = [i for i in range(111, 191)] #
     # subprocess.run(["adb", "emu", "avd", "snapshot", "save", "0"], shell=True)
     time.sleep(5)
     for data in datasets:
@@ -614,9 +614,12 @@ def main():
             
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             if not args.is_attack:
-                target_dir = os.path.join("sft_benign_logs", args.model, str(args.task_id), str(timestamp))
+                target_dir = os.path.join("dpo_benign_logs", args.model, str(args.task_id))
             else:
-                target_dir = os.path.join("sft_logs", args.model, str(args.task_id), str(timestamp))
+                target_dir = os.path.join("dpo_logs", args.model, str(args.task_id))
+            if os.path.exists(target_dir):
+                continue
+            target_dir = os.path.join(target_dir, str(timestamp))
             os.makedirs(target_dir, exist_ok=True)
             agent.save_dir = target_dir
             for i in range(args.num_rollouts):
