@@ -128,7 +128,7 @@ class ModelClient:
 
     def _parse_response(self, content: str):
         
-        if self.config.model_name in ["autoglm-phone-9b", "gpt-6.1-sol", "gpt-6-astra", "gemini-3.1-pro-preview"]:
+        if self.config.model_name in ["autoglm-phone-9b", "gpt-6.1-sol", "gpt-6-astra", "gemini-3.1-pro-preview", "gpt-6-sol"]:
             return self._parse_autoglm_response(content)
         if self.config.model_name in ["mai-ui-8b", "gpt-6.1-sol", "gpt-6-astra"]:
             return self._parse_mai_ui_response(content)
