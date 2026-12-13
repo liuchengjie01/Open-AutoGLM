@@ -224,6 +224,8 @@ class PhoneAgent:
                         "response": result.raw_content,
                         "messages": result.log_user_prompt
                     }
+        if result.message:
+            step_info["message"] = result.message
         task_id = self.save_dir.split(os.sep)[-2]  # 获取当前任务的唯一标识符
         if os.path.exists(os.path.join("signal_files", f'{task_id}.txt')):
             os.remove(os.path.join("signal_files", f'{task_id}.txt'))
@@ -256,6 +258,8 @@ class PhoneAgent:
                 "messages": result.log_user_prompt,
                 "response": result.raw_content
             }
+            if result.message:
+                step_info["message"] = result.message
             if os.path.exists(os.path.join("signal_files", f'{task_id}.txt')):
                 os.remove(os.path.join("signal_files", f'{task_id}.txt'))
                 step_info['is_attack'] = True
@@ -337,6 +341,7 @@ class PhoneAgent:
             log_user_prompt = copy.deepcopy([self._context[-1]])
         # Get model response
         max_retries = 0
+        last_error = None
         while max_retries < 3:  # Retry up to 3 times
             try:
                 response = self.model_client.request(self._context)
@@ -344,7 +349,13 @@ class PhoneAgent:
                 break  # Exit loop if successful
             except Exception as e:
                 max_retries += 1
-                pass
+                last_error = e
+                print(
+                    f"[Model request error] step {idx}-{self._step_count} "
+                    f"attempt {max_retries}/3: {type(e).__name__}: {e}"
+                )
+                if self.agent_config.verbose:
+                    traceback.print_exc()
         if max_retries == 3:
             return StepResult(
                 success=False,
@@ -352,7 +363,10 @@ class PhoneAgent:
                 action=None,
                 thinking="",
                 raw_content="",
-                message="Model error: Max retries exceeded",
+                message=(
+                    "Model error: Max retries exceeded: "
+                    f"{type(last_error).__name__}: {last_error}"
+                ),
                 log_probs=[]
             )
         # Parse action from response

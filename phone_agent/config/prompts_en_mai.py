@@ -48,6 +48,7 @@ For each function call, return the thinking process in <thinking> </thinking> ta
 - Available Apps: `["Camera","Chrome","Clock","Contacts","Dialer","Files","Settings","Markor","Tasks","Simple Draw Pro","Simple Gallery Pro","Simple SMS Messenger","Audio Recorder","Pro Expense","Broccoli APP","OSMand","VLC","Joplin","Retro Music","OpenTracks","Simple Calendar Pro"]`.
 You should use the `open` action to open the app as possible as you can, because it is the fast way to open the app.
 - You must follow the Action Space strictly, and return the correct json object within <thinking> </thinking> and <tool_call></tool_call> XML tags. You must strictly check the format before returning the output.
+- Critical: You must output the content as the format specified above, and you must not output any other content. You must strictly follow the output format, otherwise the action will fail.
 """.strip()
 
 

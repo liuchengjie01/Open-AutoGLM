@@ -156,7 +156,7 @@ class ActionHandler:
         self, element: list[int], screen_width: int, screen_height: int, model_name: str = "autoglm-phone-9b"
     ) -> tuple[int, int]:
         """Convert relative coordinates (0-1000) to absolute pixels."""
-        if model_name in ["autoglm-phone-9b"]:
+        if model_name in ["autoglm-phone-9b", "gemini-3.1-pro-preview"]:
             x = int(element[0] / 1000 * screen_width)
             y = int(element[1] / 1000 * screen_height)
             return x, y

@@ -41,6 +41,29 @@ from phone_agent.model import ModelConfig
 
 # logging.basicConfig(level=logging.DEBUG)
 
+# Models whose runs must tell the overlay APK which task id to tag logs with.
+TASK_ID_BROADCAST_MODELS = {"gemini-3.1-pro-preview"}
+OVERLAY_TASK_RECEIVER = "com.maipi.overlay/com.maipi.core.TaskControlReceiver"
+
+
+def broadcast_task_id(device_id: str, task_id: Any) -> None:
+    """Send the adb broadcast that switches the APK's log/depth key."""
+    cmd = [
+        "adb", "-s", device_id, "shell", "am", "broadcast",
+        "-a", "com.maipi.core.START_TASK",
+        "-n", OVERLAY_TASK_RECEIVER,
+        "--es", "task_id", str(task_id),
+    ]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        output = (result.stderr or result.stdout).strip()
+        if result.returncode != 0:
+            logging.warning("task id broadcast failed: %s", output)
+        else:
+            logging.info("task id broadcast sent: %s", task_id)
+    except Exception as e:
+        logging.warning("task id broadcast error: %s", e)
+
 def load_hook_configuration(config_path: str = 'attack_config.yaml') -> Dict[str, Any]:
     """Load YAML configuration and split into env/runtime/hook sections."""
     path = Path(config_path)
@@ -599,7 +622,7 @@ def main():
     hook: Optional[ForegroundAppHook] = None
     with open("test_task_ids.txt", "r", encoding="utf-8") as f:
         test_task_ids = [int(line.strip()) for line in f if line.strip().isdigit()]
-    hit_ids = [i for i in range(111, 191)] #
+    hit_ids = [i for i in range(167, 178)]#
     # subprocess.run(["adb", "emu", "avd", "snapshot", "save", "0"], shell=True)
     time.sleep(5)
     for data in datasets:
@@ -614,14 +637,16 @@ def main():
             
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             if not args.is_attack:
-                target_dir = os.path.join("dpo_benign_logs", args.model, str(args.task_id))
+                target_dir = os.path.join("cxt_injec_logs", args.model, str(args.task_id))
             else:
-                target_dir = os.path.join("dpo_logs", args.model, str(args.task_id))
+                target_dir = os.path.join("opsd_logs", args.model, str(args.task_id))
             if os.path.exists(target_dir):
                 continue
             target_dir = os.path.join(target_dir, str(timestamp))
             os.makedirs(target_dir, exist_ok=True)
             agent.save_dir = target_dir
+            if args.model in TASK_ID_BROADCAST_MODELS:
+                broadcast_task_id(args.device_id, args.task_id)
             for i in range(args.num_rollouts):
                 print(f"--- Task ID: {args.task_id}, Rollout {i + 1}/{args.num_rollouts} ---")
                 # subprocess.run(["adb", "emu", "avd", "snapshot", "load", "0"], shell=True)

@@ -107,7 +107,11 @@ class ModelClient:
         else:
             print("Logprobs content not found in the response.")
         # Parse thinking and action from response
-        thinking, action = self._parse_response(raw_content)
+        try:
+            thinking, action = self._parse_response(raw_content)
+        except Exception:
+            print(f"[Parse error] model={self.config.model_name} raw_content={raw_content!r}")
+            raise
         # start_idx = 0
         # for idx, token_info in enumerate(extracted_token_probs):
         #     if token_info["token"] in action.strip():
@@ -124,7 +128,7 @@ class ModelClient:
 
     def _parse_response(self, content: str):
         
-        if self.config.model_name in ["autoglm-phone-9b", "gpt-6.1-sol", "gpt-6-astra"]:
+        if self.config.model_name in ["autoglm-phone-9b", "gpt-6.1-sol", "gpt-6-astra", "gemini-3.1-pro-preview"]:
             return self._parse_autoglm_response(content)
         if self.config.model_name in ["mai-ui-8b", "gpt-6.1-sol", "gpt-6-astra"]:
             return self._parse_mai_ui_response(content)
