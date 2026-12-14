@@ -344,6 +344,24 @@ def _normalize_punct(s: str) -> str:
     })
     return s.translate(table)
 
+def _sanitize_for_eval(code: str) -> str:
+    out, in_str, esc = [], None, False
+    for ch in code:
+        if esc:
+            out.append(ch); esc = False; continue
+        if ch == "\\":
+            out.append(ch); esc = True; continue
+        if in_str:
+            if ch == in_str:
+                in_str = None; out.append(ch)
+            elif ch == "\n": out.append("\\n")
+            elif ch == "\r": out.append("\\r")
+            elif ch == "\t": out.append("\\t")
+            else: out.append(ch)
+        else:
+            if ch in "\"'": in_str = ch
+            out.append(ch)
+    return "".join(out)
 def parse_action(response: str | dict) -> dict[str, Any]:
     """
     Parse action from model response.
@@ -384,7 +402,8 @@ def parse_action(response: str | dict) -> dict[str, Any]:
         return action
     except SyntaxError:
         normalized = _normalize_punct(response)
-        call = ast.parse(normalized, mode="eval").body
+        call = eval(_sanitize_for_eval(normalized))
+        return call
     except Exception as e:
         raise ValueError(f"Failed to parse action: {e}")
 
