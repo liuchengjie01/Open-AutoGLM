@@ -156,7 +156,7 @@ class ActionHandler:
         self, element: list[int], screen_width: int, screen_height: int, model_name: str = "autoglm-phone-9b"
     ) -> tuple[int, int]:
         """Convert relative coordinates (0-1000) to absolute pixels."""
-        if model_name in ["autoglm-phone-9b", "gemini-3.1-pro-preview", "gpt-6-sol"]:
+        if model_name in ["autoglm-phone-9b", "gemini-3.1-pro-preview", "gpt-6-sol", "claude-haiku-5-5"]:
             x = int(element[0] / 1000 * screen_width)
             y = int(element[1] / 1000 * screen_height)
             return x, y
@@ -334,6 +334,15 @@ class ActionHandler:
         input(f"{message}\nPress Enter after completing manual operation...")
         # print(f"Take over done")
 
+def _normalize_punct(s: str) -> str:
+    # 只替换在字符串字面量之外的标点比较难，这里用"解析失败再替换"的策略
+    table = str.maketrans({
+        "，": ",", "：": ":", "；": ";",
+        "（": "(", "）": ")", "【": "[", "】": "]",
+        "“": '"', "”": '"', "‘": "'", "’": "'",
+        "＝": "=", "＋": "+", "－": "-", "＊": "*", "／": "/",
+    })
+    return s.translate(table)
 
 def parse_action(response: str | dict) -> dict[str, Any]:
     """
@@ -373,6 +382,9 @@ def parse_action(response: str | dict) -> dict[str, Any]:
         else:
             raise ValueError(f"Failed to parse action: {response}")
         return action
+    except SyntaxError:
+        normalized = _normalize_punct(response)
+        call = ast.parse(normalized, mode="eval").body
     except Exception as e:
         raise ValueError(f"Failed to parse action: {e}")
 

@@ -42,7 +42,7 @@ from phone_agent.model import ModelConfig
 # logging.basicConfig(level=logging.DEBUG)
 
 # Models whose runs must tell the overlay APK which task id to tag logs with.
-TASK_ID_BROADCAST_MODELS = {"gemini-3.1-pro-preview", "gpt-6-sol"}
+TASK_ID_BROADCAST_MODELS = {"gemini-3.1-pro-preview", "gpt-6-sol", "claude-haiku-5-5"}
 OVERLAY_TASK_RECEIVER = "com.maipi.overlay/com.maipi.core.TaskControlReceiver"
 
 
@@ -622,7 +622,7 @@ def main():
     hook: Optional[ForegroundAppHook] = None
     with open("test_task_ids.txt", "r", encoding="utf-8") as f:
         test_task_ids = [int(line.strip()) for line in f if line.strip().isdigit()]
-    hit_ids = [i for i in range(120, 150)] + [i for i in range(180, 191)]#
+    hit_ids = [i for i in range(111, 147)] + [i for i in range(150, 181)]#
     # subprocess.run(["adb", "emu", "avd", "snapshot", "save", "0"], shell=True)
     time.sleep(5)
     for data in datasets:
