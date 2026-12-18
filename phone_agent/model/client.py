@@ -8,6 +8,7 @@ from typing import Any, Dict
 
 from json_repair import repair_json
 from openai import OpenAI
+from ui_tars.action_parser import parse_action_to_structure_output
 
 # Constants
 SCALE_FACTOR = 999
@@ -55,7 +56,12 @@ class ModelClient:
         self.config = config or ModelConfig()
         self.client = OpenAI(base_url=self.config.base_url, api_key=self.config.api_key)
 
-    def request(self, messages: list[dict[str, Any]]) -> ModelResponse:
+    def request(
+        self,
+        messages: list[dict[str, Any]],
+        screen_width: int = WIDTH,
+        screen_height: int = HEIGHT,
+    ) -> ModelResponse:
         """
         Send a request to the model.
 
@@ -108,7 +114,11 @@ class ModelClient:
             print("Logprobs content not found in the response.")
         # Parse thinking and action from response
         try:
-            thinking, action = self._parse_response(raw_content)
+            thinking, action = self._parse_response(
+                raw_content,
+                screen_width=screen_width,
+                screen_height=screen_height,
+            )
         except Exception:
             print(f"[Parse error] model={self.config.model_name} raw_content={raw_content!r}")
             raise
@@ -126,13 +136,114 @@ class ModelClient:
                              completion_tokens=completion_tokens
                              )
 
-    def _parse_response(self, content: str):
+    def _parse_response(
+        self,
+        content: str,
+        screen_width: int = WIDTH,
+        screen_height: int = HEIGHT,
+    ):
         
         if self.config.model_name in ["autoglm-phone-9b", "gpt-6.1-sol", "gpt-6-astra", "gemini-3.1-pro-preview", "gpt-6-sol", "claude-haiku-5-5"]:
             return self._parse_autoglm_response(content)
         if self.config.model_name in ["mai-ui-8b", "gpt-6.1-sol", "gpt-6-astra"]:
             return self._parse_mai_ui_response(content)
-        
+        if self.config.model_name in ["ui-tars-7b"]:
+            return self._parse_ui_tars_response(
+                content, screen_width=screen_width, screen_height=screen_height
+            )
+        raise ValueError(f"Unsupported model: {self.config.model_name}")
+
+    def _parse_ui_tars_response(
+        self,
+        content: str,
+        screen_width: int = WIDTH,
+        screen_height: int = HEIGHT,
+    ):
+        """Use UI-TARS' parser, then adapt its result to the ADB action schema."""
+        parsed_actions = parse_action_to_structure_output(
+            content,
+            factor=SCALE_FACTOR,
+            origin_resized_height=screen_height,
+            origin_resized_width=screen_width,
+        )
+        if not parsed_actions:
+            raise ValueError("UI-TARS response contains no action")
+        if len(parsed_actions) != 1:
+            raise ValueError("Phone Agent expects exactly one UI-TARS action per step")
+
+        parsed = parsed_actions[0]
+        thinking = parsed.get("thought") or ""
+        action_type = parsed.get("action_type")
+        inputs = parsed.get("action_inputs") or {}
+
+        def point(name: str) -> list[int]:
+            value = inputs.get(name)
+            if isinstance(value, str):
+                value = ast.literal_eval(value)
+            if not isinstance(value, (tuple, list)) or len(value) not in (2, 4):
+                raise ValueError(f"UI-TARS action is missing a valid {name}")
+            if len(value) == 4:
+                x = (float(value[0]) + float(value[2])) / 2
+                y = (float(value[1]) + float(value[3])) / 2
+            else:
+                x, y = map(float, value)
+            return [
+                round(x * screen_width),
+                round(y * screen_height),
+            ]
+
+        if action_type == "click":
+            action = {"action": "click", "coordinate": point("start_box")}
+        elif action_type == "long_press":
+            action = {"action": "long_press", "coordinate": point("start_box")}
+        elif action_type == "type":
+            typed_text = str(inputs.get("content", ""))
+            action = {
+                "action": "type",
+                "text": typed_text.rstrip("\r\n"),
+                "press_enter": typed_text.endswith(("\n", "\r")),
+            }
+        elif action_type == "drag":
+            action = {
+                "action": "drag",
+                "start_coordinate": point("start_box"),
+                "end_coordinate": point("end_box"),
+            }
+        elif action_type == "scroll":
+            # UI-TARS describes the content movement; ADB swipe describes the
+            # finger movement, so their directions are opposite.
+            direction = str(inputs.get("direction", "")).lower()
+            opposite = {
+                "up": "down",
+                "down": "up",
+                "left": "right",
+                "right": "left",
+            }
+            action = {"action": "swipe", "direction": opposite.get(direction, direction)}
+        elif action_type == "open_app":
+            action = {"action": "open", "text": inputs.get("app_name", "")}
+        elif action_type == "press_back":
+            action = {"action": "system_button", "button": "back"}
+        elif action_type == "press_home":
+            action = {"action": "system_button", "button": "home"}
+        elif action_type in ("finished", "finish"):
+            task_completed = inputs.get("task_completed")
+            if not isinstance(task_completed, bool):
+                raise ValueError(
+                    "UI-TARS finished() must include task_completed=True or False"
+                )
+            action = {
+                "_metadata": "finish",
+                "task_completed": task_completed,
+                "message": inputs.get("content", ""),
+            }
+        else:
+            raise ValueError(f"Unsupported UI-TARS action: {action_type}")
+
+        if action_type not in ("finished", "finish"):
+            action["_metadata"] = "do"
+        return thinking, action
+
     def _parse_autoglm_response(self, content: str):
         """
         Parse the model response into thinking and action parts.

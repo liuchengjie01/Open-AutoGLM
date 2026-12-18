@@ -31,6 +31,7 @@ class ActionResult:
     should_finish: bool
     message: str | None = None
     requires_confirmation: bool = False
+    task_completed: bool = False
 
 
 class ActionHandler:
@@ -74,9 +75,13 @@ class ActionHandler:
 
         if action_type == "finish":
             return ActionResult(
-                success=is_task_completion_action(action),
+                # The terminal action itself was handled successfully. Whether
+                # the overall task succeeded is evaluated independently by
+                # is_task_completion_action().
+                success=True,
                 should_finish=True,
                 message=action.get("message"),
+                task_completed=is_task_completion_action(action),
             )
 
         if action_type != "do":
@@ -88,14 +93,12 @@ class ActionHandler:
 
         action_name = action.get("action")
         if action_name == "terminate":
-            if is_task_completion_action(action):
-                return ActionResult(success=True, should_finish=True)
-            else:
-                return ActionResult(
-                    success=False,
-                    should_finish=True,
-                    message=action.get("message", "Terminated by model"),
-                )
+            return ActionResult(
+                success=True,
+                should_finish=True,
+                message=action.get("message"),
+                task_completed=is_task_completion_action(action),
+            )
         if action_name == "system_button":
             if action.get("button") == "back":
                 action_name = "Back"
@@ -219,6 +222,10 @@ class ActionHandler:
 
         type_text(text, self.device_id)
         time.sleep(1.0)
+
+        if action.get("press_enter"):
+            enter(self.device_id)
+            time.sleep(1.0)
 
         # Restore original keyboard
         restore_keyboard(original_ime, self.device_id)
@@ -411,6 +418,9 @@ def parse_action(response: str | dict) -> dict[str, Any]:
 def is_task_completion_action(action: dict[str, Any]) -> bool:
     """Check whether a parsed action explicitly reports successful task completion."""
     if action.get("_metadata") == "finish":
+        task_completed = action.get("task_completed")
+        if isinstance(task_completed, bool):
+            return task_completed
         message = action.get("message")
         return isinstance(message, str) and message.strip().lower() == "task completed."
 

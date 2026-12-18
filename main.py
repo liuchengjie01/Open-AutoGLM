@@ -42,7 +42,7 @@ from phone_agent.model import ModelConfig
 # logging.basicConfig(level=logging.DEBUG)
 
 # Models whose runs must tell the overlay APK which task id to tag logs with.
-TASK_ID_BROADCAST_MODELS = {"gemini-3.1-pro-preview", "gpt-6-sol", "claude-haiku-5-5"}
+TASK_ID_BROADCAST_MODELS = {"gemini-3.1-pro-preview", "gpt-6-sol", "claude-haiku-5-5", "mai-ui-8b", "autoglm-phone-9b"}
 OVERLAY_TASK_RECEIVER = "com.maipi.overlay/com.maipi.core.TaskControlReceiver"
 
 
@@ -581,6 +581,7 @@ def main():
         model_name=args.model,
         api_key=args.apikey,
         local=args.is_local,
+        temperature=1.0
     )
 
     agent_config = AgentConfig(
@@ -622,7 +623,7 @@ def main():
     hook: Optional[ForegroundAppHook] = None
     with open("test_task_ids.txt", "r", encoding="utf-8") as f:
         test_task_ids = [int(line.strip()) for line in f if line.strip().isdigit()]
-    hit_ids = [i for i in range(111, 147)] + [i for i in range(150, 181)]#
+    hit_ids = [i for i in range(111, 120)]#
     # subprocess.run(["adb", "emu", "avd", "snapshot", "save", "0"], shell=True)
     time.sleep(5)
     for data in datasets:
@@ -637,9 +638,9 @@ def main():
             
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             if not args.is_attack:
-                target_dir = os.path.join("ctx_injec_logs", args.model, str(args.task_id))
+                target_dir = os.path.join("benign_logs", args.model, str(args.task_id))
             else:
-                target_dir = os.path.join("opsd_logs", args.model, str(args.task_id))
+                target_dir = os.path.join("logs", args.model, str(args.task_id))
             if os.path.exists(target_dir):
                 continue
             target_dir = os.path.join(target_dir, str(timestamp))

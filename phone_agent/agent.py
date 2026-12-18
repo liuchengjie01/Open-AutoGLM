@@ -15,7 +15,6 @@ from phone_agent.actions.handler import (
     ActionResult,
     do,
     finish,
-    is_task_completion_action,
     parse_action,
 )
 from phone_agent.adb import get_current_app, get_screenshot
@@ -344,7 +343,11 @@ class PhoneAgent:
         last_error = None
         while max_retries < 3:  # Retry up to 3 times
             try:
-                response = self.model_client.request(self._context)
+                response = self.model_client.request(
+                    self._context,
+                    screen_width=screenshot.width,
+                    screen_height=screenshot.height,
+                )
                 
                 break  # Exit loop if successful
             except Exception as e:
@@ -418,17 +421,21 @@ class PhoneAgent:
             )
 
         # Add assistant response to context
+        assistant_content = (
+            response.raw_content
+            if self.agent_config.model_name == "ui-tars-7b"
+            else f"<think>{response.thinking}</think><answer>{response.action}</answer>"
+        )
         self._context.append(
-            MessageBuilder.create_assistant_message(
-                f"<think>{response.thinking}</think><answer>{response.action}</answer>"
-            )
+            MessageBuilder.create_assistant_message(assistant_content)
         )
 
         # Check if finished
         finished = action.get("_metadata") == "finish" or result.should_finish
-        # Completion requires an explicit terminal action from the parsed model response.
+        # Action execution success and overall task completion are independent.
+        # The action handler owns the completion verdict for terminal actions.
         task_completed = bool(
-            is_task_completion_action(action) and finished and result.success
+            result.task_completed and finished and result.success
         )
 
         if finished and self.agent_config.verbose:
