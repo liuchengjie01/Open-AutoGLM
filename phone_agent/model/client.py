@@ -168,8 +168,8 @@ class ModelClient:
         )
         if not parsed_actions:
             raise ValueError("UI-TARS response contains no action")
-        if len(parsed_actions) != 1:
-            raise ValueError("Phone Agent expects exactly one UI-TARS action per step")
+        if len(parsed_actions) > 1:
+            parsed_actions = parsed_actions[:1]
 
         parsed = parsed_actions[0]
         thinking = parsed.get("thought") or ""

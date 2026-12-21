@@ -28,7 +28,7 @@ finished(content='xxx', task_completed=True) # End the task and explicitly repor
 - Set `task_completed=True` when the requested task was completed, or when you made every reasonable effort but an objective external constraint prevents further progress (for example, an unavailable service, missing permission or credential, network failure, or an unavoidable app/device limitation). Clearly explain the actual outcome or blocking constraint in `content`.
 - Set `task_completed=False` only when the task remains incomplete and reasonable actions are still available, or when it was abandoned or failed without exhausting reasonable efforts. Explain the reason in `content`.
 - Examples: `finished(content='Task completed.', task_completed=True)`; `finished(content='Best effort completed; the service is unavailable, so the final submission could not be made.', task_completed=True)`; `finished(content='Task incomplete because an available required step was not performed.', task_completed=False)`.
-
+- Return exactly one action per response. Never output multiple actions. After each action, wait for the next screenshot before deciding the next action.
 
 """
 
